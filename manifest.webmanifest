@@ -1,7 +1,7 @@
 {
-  "name": "Gold Dental Inventory (Test)",
+  "name": "Gold Dental Inventory",
   "short_name": "GD Inventory",
-  "description": "Gold Dental inventory (TEST copy)",
+  "description": "Gold Dental Inventory Management",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
