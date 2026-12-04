@@ -1,1 +1,1 @@
-# gd-inventory-test
+Gold Dental Inventory test wrapper
