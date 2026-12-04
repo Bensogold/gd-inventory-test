@@ -23,19 +23,48 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
 (function(){
   var base=(window.WRAPPER_CONFIG&&window.WRAPPER_CONFIG.APP_URL)||'';
   var f=document.getElementById('app'),m=document.getElementById('msg');
+  function execId(u){
+    var match=/\/s\/([^/]+)\/exec/i.exec(u||'');
+    return match?match[1]:'';
+  }
+  function isOurApp(u){
+    if(!u||!base) return false;
+    if(u.indexOf(base)===0) return true;
+    var id=execId(base);
+    return !!(id && execId(u)===id);
+  }
+  // Default to app=home when no app is given; always keep gdw=1.
+  function initialUrl(){
+    var params=new URLSearchParams(location.search||'');
+    if(!params.get('app')) params.set('app','home');
+    params.set('gdw','1');
+    var path=base.split('?')[0];
+    return path+'?'+params.toString();
+  }
+  function frameUrl(u){
+    try{
+      var url=new URL(u);
+      url.searchParams.set('gdw','1');
+      return url.href;
+    }catch(err){
+      if(/[?&]gdw=/.test(u)) return u;
+      return u+(u.indexOf('?')>=0?'&':'?')+'gdw=1';
+    }
+  }
   if(!base){f.style.display='none';m.style.display='block';m.textContent='Wrapper installed, but no app URL is configured yet.';return;}
-  // Same-page deep link support: index.html?app=pending -> exec?app=pending
-  var q=location.search||'';
-  f.src=base+(q?(base.indexOf('?')<0?q:'&'+q.slice(1)):'');
-  // The app's links use target=_top (they would replace this whole wrapper page).
-  // The COPY's pages post {gdNav:url} to us instead; we only follow our own exec URL.
+  f.src=initialUrl();
   window.addEventListener('message',function(ev){
     var d=ev.data;if(!d||typeof d.gdNav!=='string')return;
-    if(d.gdNav.indexOf(base)===0)f.src=d.gdNav;
+    if(!isOurApp(d.gdNav))return;
+    f.src=frameUrl(d.gdNav);
   });
-  // If the app is refused in a frame, show a fallback link after a delay with no load event.
   var loaded=false;f.addEventListener('load',function(){loaded=true;});
-  setTimeout(function(){if(!loaded){m.style.display='block';m.innerHTML='Taking long to load. <a href="'+base+'" target="_top">Open the app directly</a>.';}},12000);
+  setTimeout(function(){
+    if(!loaded){
+      m.style.display='block';
+      m.innerHTML='Taking long to load. <a href="'+initialUrl()+'" target="_top">Open the app directly</a>.';
+    }
+  },12000);
 })();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 </script></body></html>
